@@ -14,14 +14,14 @@ BG, FG = (200, 214, 225), (0, 0, 0)
 
 GLYPHS = {
     '0': ["###", "#.#", "#.#", "#.#", "###"],
-    '2': ["###", "..#", "###", "#..", "###"],
+    '2': ["###", "..#", ".#.", "#..", "###"],
     '3': ["###", "..#", "###", "..#", "###"],
     '7': ["###", "..#", ".#.", ".#.", ".#."],
     'Q': ["###", "#.#", "#.#", "#.#", "###", "..#"],  # 尾部下伸一行
     'G': ["###", "#..", "#.#", "#.#", "###"],
     'D': ["##.", "#.#", "#.#", "#.#", "##."],
     'S': ["###", "#..", "###", "..#", "###"],
-    'A': ["###", "#.#", "###", "#.#", "#.#"],
+    'A': [".#.", "#.#", "###", "#.#", "#.#"],
     'B': ["##.", "#.#", "##.", "#.#", "##."],
     'T': ["###", ".#.", ".#.", ".#.", ".#."],
     '-': ["...", "...", ".#.", "...", "..."],
@@ -31,28 +31,19 @@ GLYPHS = {
 
 def render(text: str):
     grid = np.full((H, W), 0, dtype=int)  # 0=背景 1=黑
-
-    def stamp(seq, x0, y0, adv):
-        """seq: [(字符, 列宽)] 按步进逐个盖章"""
-        cx = x0
-        for ch, cw in seq:
-            g = GLYPHS[ch]
-            for r, row in enumerate(g):
-                for c, v in enumerate(row):
-                    if v == '#' and cx + c < W:
-                        grid[y0 + r, cx + c] = 1
-            cx += cw
-
-    if "_" in text:  # 两行：主标签 + 后缀行（如 70Q-320_T）
-        main, suf = text.split("_")
-        mw = len(main) * 4 - 1
-        stamp([(ch, 3) for ch in main], (W - mw) // 2, 3, 4)
-        sw = (len(suf) + 1) * 4 - 1          # "_T" 两个字符
-        stamp([('_', 3)] + [(ch, 3) for ch in suf], (W - sw) // 2, 9, 4)
-    else:            # 单行
-        n = len(text)
-        total_w = n * 4 - 1
-        stamp([(ch, 3) for ch in text], (W - total_w) // 2, 5, 4)
+    n = len(text)
+    adv = 3                               # 统一 3px 步进（紧凑单行）
+    total_w = n * adv - 1
+    if total_w > W:
+        raise SystemExit(f"放不下: {text}")
+    x0 = (W - total_w) // 2
+    for i, ch in enumerate(text):
+        g = GLYPHS[ch]
+        cx = x0 + i * adv
+        for r, row in enumerate(g):
+            for c, v in enumerate(row):
+                if v == '#' and cx + c < W:
+                    grid[5 + r, cx + c] = 1
 
     img_arr = np.array(Image.new("RGB", (W, H), BG))
     img_arr[grid == 1] = FG
